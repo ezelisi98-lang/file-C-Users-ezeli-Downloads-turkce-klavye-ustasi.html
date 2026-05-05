@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Türkçe Klavye Ustası</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Nunito',sans-serif;background:#f0ede8;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:1.5rem 1rem}
+  #app{width:100%;max-width:720px}
+  .header{text-align:center;padding:.5rem 0 1rem}
+  .title{font-size:28px;font-weight:900;color:#1a1a1a;letter-spacing:-1px}
+  .title span{color:#378ADD}
+  .subtitle{font-size:14px;color:#666;margin-top:5px}
+  .stats{display:flex;gap:10px;justify-content:center;margin-bottom:1rem;flex-wrap:wrap}
+  .stat{background:#fff;border:1px solid #e0ddd8;border-radius:10px;padding:10px 18px;text-align:center;min-width:85px}
+  .stat-val{font-size:22px;font-weight:900;color:#1a1a1a}
+  .stat-lbl{font-size:11px;color:#888;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .game-area{background:#fff;border:1px solid #e0ddd8;border-radius:16px;padding:1.5rem;margin-bottom:1rem;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  .target-word{text-align:center;margin-bottom:1.2rem}
+  .word-label{font-size:12px;color:#888;margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .word-display{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:52px;align-items:center}
+  .letter-box{width:42px;height:50px;border:2px solid #ddd;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;font-family:'Space Mono',monospace;color:#1a1a1a;background:#f7f5f2;transition:all .12s}
+  .letter-box.correct{border-color:#1D9E75;background:#E1F5EE;color:#0F6E56}
+  .letter-box.wrong{border-color:#D85A30;background:#FAECE7;color:#993C1D}
+  .letter-box.current{border-color:#378ADD;background:#E6F1FB;color:#185FA5;transform:scale(1.1);box-shadow:0 0 0 3px rgba(55,138,221,.2)}
+  .typed-display{text-align:center;min-height:30px;font-family:'Space Mono',monospace;font-size:16px;color:#888;margin:.6rem 0;letter-spacing:3px}
+  .hint-bar{text-align:center;font-size:13px;color:#aaa;min-height:20px;margin-bottom:.4rem}
+  .feedback{text-align:center;font-size:14px;font-weight:700;min-height:24px;margin:.3rem 0}
+  .feedback.good{color:#1D9E75}
+  .feedback.bad{color:#D85A30}
+  .progress-bar{height:7px;background:#f0ede8;border-radius:4px;margin-top:10px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#378ADD,#7F77DD);border-radius:4px;transition:width .35s ease}
+  .level-up-msg{text-align:center;font-size:12px;color:#7F77DD;font-weight:700;min-height:20px;margin-top:5px}
+  .keyboard{display:flex;flex-direction:column;gap:5px;align-items:center;margin-top:1.2rem}
+  .kb-row{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+  .key{min-width:36px;height:40px;padding:0 7px;background:#f7f5f2;border:1.5px solid #ddd;border-bottom:3px solid #ccc;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#1a1a1a;cursor:pointer;transition:all .08s;font-family:'Space Mono',monospace;user-select:none;position:relative}
+  .key:hover{background:#E6F1FB;border-color:#378ADD;color:#185FA5}
+  .key.pressed{background:#378ADD;color:#fff;border-color:#185FA5;border-bottom-width:1px;transform:translateY(2px)}
+  .key.hit-correct{background:#1D9E75;color:#fff;border-color:#0F6E56;border-bottom-width:1px;transform:translateY(2px)}
+  .key.hit-wrong{background:#D85A30;color:#fff;border-color:#993C1D;border-bottom-width:1px;transform:translateY(2px)}
+  .key.highlighted{background:#EEEDFE;border-color:#7F77DD;color:#3C3489;box-shadow:0 0 0 3px rgba(127,119,221,.25)}
+  .key.space-key{min-width:200px}
+  .key.backspace-key{min-width:64px;font-size:11px}
+  .key.shift-key{min-width:58px;font-size:11px}
+  .key.enter-key{min-width:70px;font-size:11px}
+  .ctrl-row{display:flex;gap:10px;justify-content:center;margin-top:1.2rem;flex-wrap:wrap}
+  .btn{padding:10px 24px;border-radius:10px;border:1.5px solid #ddd;background:#fff;color:#1a1a1a;font-size:14px;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;transition:all .1s}
+  .btn:hover{background:#f0ede8;border-color:#bbb}
+  .btn.primary{background:#378ADD;color:#fff;border-color:#185FA5}
+  .btn.primary:hover{background:#185FA5}
+  .mode-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:900;margin-left:6px;vertical-align:middle}
+  .mode-harf{background:#EEEDFE;color:#3C3489}
+  .mode-kelime{background:#E1F5EE;color:#0F6E56}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100}
+  .modal{background:#fff;border-radius:20px;padding:2.5rem;max-width:400px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal h2{font-size:26px;font-weight:900;margin-bottom:.5rem}
+  .modal p{color:#666;font-size:14px;line-height:1.6;margin-bottom:1.5rem}
+  .modal .big-icon{font-size:56px;margin-bottom:.8rem}
+  @media(max-width:500px){
+    .key{min-width:28px;height:34px;font-size:11px;padding:0 4px}
+    .key.space-key{min-width:140px}
+    .key.backspace-key{min-width:50px}
+    .key.shift-key{min-width:44px}
+    .key.enter-key{min-width:54px}
+    .letter-box{width:34px;height:42px;font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="title">⌨️ Türkçe <span>Klavye Ustası</span></div>
+    <div class="subtitle">Ekrandaki klavyeye bak — fiziksel klavyene <strong>değil!</strong></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="score-val">0</div><div class="stat-lbl">puan</div></div>
+    <div class="stat"><div class="stat-val" id="streak-val">0</div><div class="stat-lbl">seri 🔥</div></div>
+    <div class="stat"><div class="stat-val" id="level-val">1</div><div class="stat-lbl">seviye</div></div>
+    <div class="stat"><div class="stat-val" id="acc-val">—</div><div class="stat-lbl">isabet</div></div>
+  </div>
+
+  <div class="game-area">
+    <div class="target-word">
+      <div class="word-label" id="mode-label">harf modu <span class="mode-badge mode-harf">HARF</span></div>
+      <div class="word-display" id="word-display"></div>
+      <div class="typed-display" id="typed-display">_</div>
+      <div class="hint-bar" id="hint-bar">Başlamak için bir tuşa bas ya da aşağıya tıkla</div>
+      <div class="feedback" id="feedback"></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="level-up-msg" id="level-up-msg"></div>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="ctrl-row">
+      <button class="btn" onclick="toggleMode()">🔄 Mod Değiştir</button>
+      <button class="btn primary" onclick="nextTarget()">Sonraki ➜</button>
+    </div>
+  </div>
+</div>
+
+<!-- Intro modal -->
+<div class="overlay" id="intro-overlay">
+  <div class="modal">
+    <div class="big-icon">⌨️</div>
+    <h2>Türkçe Klavye Ustası</h2>
+    <p>Amacın fiziksel klavyene <strong>bakmadan</strong>, ekrandaki görsel klavyeye bakarak doğru tuşları bulmak.<br><br>Bu sayede Türkçe Q klavye düzenini ezberliyorsun!</p>
+    <button class="btn primary" style="width:100%;padding:14px" onclick="closeIntro()">🚀 Oynamaya Başla!</button>
+  </div>
+</div>
+
+<script>
+const ROWS=[
+  ['`','1','2','3','4','5','6','7','8','9','0','-','=','⌫'],
+  ['q','w','e','r','t','y','u','ı','o','p','ğ','ü'],
+  ['a','s','d','f','g','h','j','k','l','ş','i','↵'],
+  ['⇧','z','x','c','v','b','n','m','ö','ç','.','⇧'],
+  ['SPACE']
+];
+
+const HARFLER='abcçdefgğhıijklmnoöprsştuüvyz'.split('');
+const KELIMELER=[
+  'araba','elma','kalem','kitap','masa','sandalye','pencere','kapı','bahçe','çiçek',
+  'yıldız','gökyüzü','deniz','dağ','orman','kuş','kedi','köpek','balık','tavuk',
+  'ekmek','su','çay','kahve','okul','öğretmen','öğrenci','yazı','okuma','bilgisayar',
+  'klavye','ekran','fare','telefon','aile','anne','baba','kardeş','arkadaş','ev',
+  'şehir','köy','yol','park','hastane','market','banka','kütüphane','müze','sinema',
+  'tren','uçak','gemi','bisiklet','motor','araba','kamyon','otobüs','taksi','metro',
+  'elma','armut','muz','çilek','kiraz','üzüm','portakal','limon','kavun','karpuz',
+  'çorba','pilav','kebap','börek','baklava','helva','kadayıf','sarma','dolma','köfte'
+];
+
+let mode='harf';
+let target='';
+let typed='';
+let score=0;
+let streak=0;
+let level=1;
+let totalKeys=0;
+let correctKeys=0;
+let xpBar=0;
+let xpNeeded=5;
+let gameStarted=false;
+
+function closeIntro(){
+  document.getElementById('intro-overlay').style.display='none';
+  gameStarted=true;
+}
+
+function buildKeyboard(){
+  const kb=document.getElementById('keyboard');
+  kb.innerHTML='';
+  ROWS.forEach(row=>{
+    const rowDiv=document.createElement('div');
+    rowDiv.className='kb-row';
+    row.forEach(k=>{
+      const btn=document.createElement('div');
+      btn.className='key';
+      if(k==='SPACE') btn.className+=' space-key';
+      if(k==='⌫') btn.className+=' backspace-key';
+      if(k==='⇧') btn.className+=' shift-key';
+      if(k==='↵') btn.className+=' enter-key';
+      btn.textContent=k==='SPACE'?'boşluk':k;
+      const id='key-'+encodeKey(k);
+      btn.id=id;
+      btn.onclick=()=>{if(gameStarted)handleKey(k);};
+      rowDiv.appendChild(btn);
+    });
+    kb.appendChild(rowDiv);
+  });
+}
+
+function encodeKey(k){
+  if(k==='SPACE') return 'space';
+  if(k==='⌫') return 'backspace';
+  if(k==='⇧') return 'shift';
+  if(k==='↵') return 'enter';
+  return k.toLowerCase();
+}
+
+function getKeyEl(k){
+  const id='key-'+encodeKey(k);
+  return document.getElementById(id);
+}
+
+function flashKey(k,cls){
+  const el=getKeyEl(k);
+  if(!el) return;
+  el.classList.add(cls);
+  setTimeout(()=>el.classList.remove(cls),220);
+}
+
+function clearHighlights(){
+  document.querySelectorAll('.key.highlighted').forEach(e=>e.classList.remove('highlighted'));
+}
+
+function highlightNext(){
+  clearHighlights();
+  if(mode==='harf'){
+    const el=getKeyEl(target);
+    if(el) el.classList.add('highlighted');
+  } else {
+    if(typed.length<target.length){
+      const nc=target[typed.length];
+      const el=getKeyEl(nc===' '?'SPACE':nc);
+      if(el) el.classList.add('highlighted');
+    }
+  }
+}
+
+function renderWord(){
+  const wd=document.getElementById('word-display');
+  wd.innerHTML='';
+  target.split('').forEach((l,i)=>{
+    const box=document.createElement('div');
+    box.className='letter-box';
+    if(i<typed.length){
+      box.textContent=typed[i].toUpperCase();
+      box.classList.add(typed[i]===l?'correct':'wrong');
+    } else if(i===typed.length){
+      box.textContent=l.toUpperCase();
+      box.classList.add('current');
+    } else {
+      box.textContent=l.toUpperCase();
+    }
+    wd.appendChild(box);
+  });
+  document.getElementById('typed-display').textContent=typed.length>0?typed.toUpperCase():'_';
+}
+
+function setTarget(t){
+  target=t;
+  typed='';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('level-up-msg').textContent='';
+  renderWord();
+  highlightNext();
+  document.getElementById('hint-bar').textContent=mode==='harf'
+    ? '↑ Bu harfin tuşunu ekrandaki klavyede bul ve bas!'
+    : '↑ Kelimeyi ekrandaki klavyeye bakarak yaz!';
+}
+
+function nextTarget(){
+  if(mode==='harf'){
+    document.getElementById('mode-label').innerHTML='harf modu <span class="mode-badge mode-harf">HARF</span>';
+    setTarget(HARFLER[Math.floor(Math.random()*HARFLER.length)]);
+  } else {
+    document.getElementById('mode-label').innerHTML='kelime modu <span class="mode-badge mode-kelime">KELİME</span>';
+    setTarget(KELIMELER[Math.floor(Math.random()*KELIMELER.length)]);
+  }
+}
+
+function toggleMode(){
+  mode=mode==='harf'?'kelime':'harf';
+  score=0; streak=0; xpBar=0; level=1; totalKeys=0; correctKeys=0;
+  updateStats();
+  nextTarget();
+}
+
+function updateStats(){
+  document.getElementById('score-val').textContent=score;
+  document.getElementById('streak-val').textContent=streak;
+  document.getElementById('level-val').textContent=level;
+  const acc=totalKeys>0?Math.round((correctKeys/totalKeys)*100)+'%':'—';
+  document.getElementById('acc-val').textContent=acc;
+  const pct=Math.min(100,Math.round((xpBar/xpNeeded)*100));
+  document.getElementById('progress-fill').style.width=pct+'%';
+}
+
+function checkLevelUp(){
+  if(xpBar>=xpNeeded){
+    xpBar=0;
+    level++;
+    xpNeeded=Math.round(xpNeeded*1.4);
+    document.getElementById('level-up-msg').textContent='🆙 Seviye '+level+'! Harika gidiyorsun!';
+  }
+}
+
+function handleKey(k){
+  if(!gameStarted) return;
+  if(k==='⇧') return;
+  if(k==='↵'){
+    if(mode==='kelime'&&typed.length===target.length) checkWord();
+    return;
+  }
+  if(k==='⌫'){
+    if(typed.length>0){typed=typed.slice(0,-1);renderWord();highlightNext();}
+    return;
+  }
+  const char=k==='SPACE'?' ':k.toLowerCase();
+
+  if(mode==='harf'){
+    totalKeys++;
+    if(char===target){
+      correctKeys++;
+      flashKey(char,'hit-correct');
+      const bonus=streak>2?streak*2:0;
+      score+=10+bonus;
+      streak++;
+      xpBar++;
+      document.getElementById('feedback').className='feedback good';
+      document.getElementById('feedback').textContent=streak>2?'✓ Müthiş! '+streak+' seri! 🔥':'✓ Doğru!';
+      checkLevelUp();
+      updateStats();
+      setTimeout(nextTarget,380);
+    } else {
+      flashKey(char,'hit-wrong');
+      streak=0;
+      document.getElementById('feedback').className='feedback bad';
+      document.getElementById('feedback').textContent='✗ Yanlış! Ekrandaki klavyeye dikkat et!';
+      updateStats();
+    }
+  } else {
+    if(typed.length>=target.length) return;
+    const expected=target[typed.length];
+    totalKeys++;
+    if(char===expected){
+      correctKeys++;
+      flashKey(char,'hit-correct');
+      typed+=char;
+      renderWord();
+      highlightNext();
+      if(typed===target) checkWord();
+    } else {
+      flashKey(char,'hit-wrong');
+      document.getElementById('feedback').className='feedback bad';
+      document.getElementById('feedback').textContent='✗ Yanlış harf! Sıradaki harfi ekranda bul!';
+      updateStats();
+    }
+  }
+}
+
+function checkWord(){
+  const bonus=streak>1?streak*3:0;
+  score+=target.length*5+bonus;
+  streak++;
+  xpBar++;
+  document.getElementById('feedback').className='feedback good';
+  document.getElementById('feedback').textContent=streak>1?'✓ Harika! '+streak+' seri! 🎉':'✓ Tebrikler!';
+  checkLevelUp();
+  updateStats();
+  setTimeout(nextTarget,550);
+}
+
+document.addEventListener('keydown',e=>{
+  if(!gameStarted) return;
+  if(['Tab','F5'].includes(e.key)) return;
+  e.preventDefault();
+  const k=e.key;
+  if(k==='Backspace'){handleKey('⌫');flashKey('⌫','pressed');return;}
+  if(k==='Enter'){handleKey('↵');flashKey('↵','pressed');return;}
+  if(k===' '){handleKey('SPACE');flashKey('SPACE','pressed');return;}
+  if(k==='Shift') return;
+  if(k.length===1){
+    handleKey(k.toLowerCase());
+    const el=getKeyEl(k.toLowerCase());
+    if(el){el.classList.add('pressed');setTimeout(()=>el.classList.remove('pressed'),150);}
+  }
+});
+
+buildKeyboard();
+nextTarget();
+updateStats();
+</script>
+</body>
+</html>
